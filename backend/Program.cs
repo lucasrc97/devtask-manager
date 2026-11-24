@@ -13,9 +13,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // JWT Authentication
-var jwtKey = builder.Configuration["Jwt:Key"]!;
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+// A chave nunca fica no appsettings.json: vem do user-secrets (desenvolvimento)
+// ou da variável de ambiente Jwt__Key (produção). Lida só quando a API sobe.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IConfiguration>((options, config) =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -23,9 +25,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+            ValidIssuer = config["Jwt:Issuer"],
+            ValidAudience = config["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!))
         };
     });
 
@@ -70,6 +72,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Falha cedo, com instrução clara, se os segredos não foram configurados
+ExigirSegredos(app.Configuration);
+
 // Swagger apenas em desenvolvimento
 if (app.Environment.IsDevelopment())
 {
@@ -91,6 +96,22 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+static void ExigirSegredos(IConfiguration config)
+{
+    var jwtKey = config["Jwt:Key"];
+    if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+        throw new InvalidOperationException(
+            "Jwt:Key não configurada ou com menos de 32 caracteres. " +
+            "Desenvolvimento: dotnet user-secrets set \"Jwt:Key\" \"<chave>\" (na pasta backend). " +
+            "Produção: variável de ambiente Jwt__Key.");
+
+    if (string.IsNullOrWhiteSpace(config["Auth:Password"]))
+        throw new InvalidOperationException(
+            "Auth:Password não configurada. " +
+            "Desenvolvimento: dotnet user-secrets set \"Auth:Password\" \"<senha>\" (na pasta backend). " +
+            "Produção: variável de ambiente Auth__Password.");
+}
 
 // Necessário para os testes de integração (WebApplicationFactory)
 public partial class Program { }

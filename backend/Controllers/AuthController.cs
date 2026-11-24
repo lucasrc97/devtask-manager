@@ -17,12 +17,13 @@ public class AuthController : ControllerBase
         _configuration = configuration;
     }
 
-    // Endpoint público de login (credenciais fixas para MVP: admin / 123456)
+    // Endpoint público de login (usuário único para o MVP).
+    // A senha vem do user-secrets ou da variável de ambiente Auth__Password.
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest request)
     {
-        var expectedUser = _configuration["Auth:Username"] ?? "admin";
-        var expectedPass = _configuration["Auth:Password"] ?? "123456";
+        var expectedUser = _configuration["Auth:Username"];
+        var expectedPass = _configuration["Auth:Password"];
 
         if (request.Username != expectedUser || request.Password != expectedPass)
             return Unauthorized(new { message = "Usuário ou senha inválidos." });

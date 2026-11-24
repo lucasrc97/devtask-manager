@@ -17,7 +17,7 @@ public class TasksApiTests : IClassFixture<ApiWebApplicationFactory>
 
     private async Task<string> LoginAsync()
     {
-        var response = await _client.PostAsJsonAsync("/api/auth/login", new { username = "admin", password = "123456" });
+        var response = await _client.PostAsJsonAsync("/api/auth/login", new { username = ApiWebApplicationFactory.TestUsername, password = ApiWebApplicationFactory.TestPassword });
         response.EnsureSuccessStatusCode();
 
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

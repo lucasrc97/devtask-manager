@@ -6,6 +6,11 @@ namespace DevTaskManager.Api.Tests;
 // Factory de integração: sobe a API real em memória com um banco SQLite isolado por execução
 public class ApiWebApplicationFactory : WebApplicationFactory<Program>
 {
+    // Segredos usados só nos testes (nunca em desenvolvimento ou produção)
+    public const string TestUsername = "admin";
+    public const string TestPassword = "test-password";
+    private const string TestJwtKey = "integration-tests-only-signing-key-0123456789";
+
     public string DbPath { get; }
 
     public ApiWebApplicationFactory()
@@ -19,7 +24,10 @@ public class ApiWebApplicationFactory : WebApplicationFactory<Program>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = $"Data Source={DbPath}"
+                ["ConnectionStrings:DefaultConnection"] = $"Data Source={DbPath}",
+                ["Jwt:Key"] = TestJwtKey,
+                ["Auth:Username"] = TestUsername,
+                ["Auth:Password"] = TestPassword
             });
         });
     }

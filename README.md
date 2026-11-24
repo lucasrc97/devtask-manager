@@ -6,7 +6,7 @@ MVP full-stack para gerenciamento de tasks: API REST em .NET 8 com autenticaçã
 
 O DevTask Manager permite que um usuário autenticado:
 
-- Faça login (usuário `admin`, senha `123456`)
+- Faça login (usuário `admin` e a senha que você configurar, veja [Segredos](#segredos))
 - Liste, crie, edite e exclua tasks
 - Marque tasks como concluídas
 
@@ -50,6 +50,22 @@ Todas as rotas de tasks exigem um token JWT válido no header `Authorization: Be
 - .NET 8 SDK
 - Node.js 20+
 - npm
+
+### Segredos
+
+A chave de assinatura do JWT e a senha de login não ficam no repositório. Configure-as uma vez com o user-secrets do .NET:
+
+```bash
+cd backend
+dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"
+dotnet user-secrets set "Auth:Password" "escolha-uma-senha"
+```
+
+A chave precisa ter pelo menos 32 caracteres. No PowerShell 7, gere uma com `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`.
+
+Em produção, use as variáveis de ambiente `Jwt__Key` e `Auth__Password`. Sem elas, a API não sobe e explica o que falta.
+
+Os testes usam segredos próprios, definidos em `backend.Tests/ApiWebApplicationFactory.cs`, e não precisam dessa configuração.
 
 ### Backend
 
@@ -97,7 +113,7 @@ dotnet test DevTaskManager.sln
 
 1. O usuário preenche o formulário em `Login.jsx`.
 2. O frontend faz `POST /api/auth/login` com `{ username, password }`.
-3. O `AuthController` valida as credenciais (configuradas em `appsettings.json`: `admin` / `123456`).
+3. O `AuthController` valida as credenciais (usuário em `appsettings.json`, senha no user-secrets ou na variável `Auth__Password`).
 4. Em caso de sucesso, o `TokenService` gera um JWT assinado com HMAC-SHA256 (claims: `sub`, `jti`, `name`), com validade de 2 horas.
 5. O token é retornado no corpo da resposta e salvo no `localStorage`.
 6. O usuário é redirecionado para `/dashboard` (rota protegida pelo `ProtectedRoute` do React Router).
@@ -135,7 +151,7 @@ Para usar:
 - Testes do frontend (Vitest + React Testing Library)
 - Deploy automático (Azure App Service, Docker/Kubernetes)
 - Logs estruturados e monitoramento (Application Insights)
-- HTTPS e variáveis de ambiente para segredos (Key Vault)
+- HTTPS e Azure Key Vault para os segredos em produção
 
 ## Testado por
 lucasr97 — 2026
